@@ -13,6 +13,7 @@ Grafana dashboards for monitoring OpenCloud with the PLG stack (Prometheus + Lok
 | **Proxy** | `opencloud-proxy` | Loki | HTTP access logs, traffic analysis | [📖](docs/dashboards/opencloud-proxy.md) |
 | **Uploads** | `opencloud-uploads` | Prometheus | File uploads, antivirus, processing | [📖](docs/dashboards/opencloud-uploads.md) |
 | **Requests** | `opencloud-requests` | Prometheus | Performance analysis, latency | [📖](docs/dashboards/opencloud-requests.md) |
+| **Transfers** | `opencloud-transfers` | Loki + Prometheus | Download/upload speeds, file sizes, throughput | [📖](docs/dashboards/opencloud-transfers.md) |
 | **User Activity** | `opencloud-user-activity` | Loki | Authentication, audit trail, user logs | [📖](docs/dashboards/opencloud-user-activity.md) |
 | Activitylog Debug | `activitylog-debug` | Loki | Event debugging (for upstream issues) | [📖](docs/dashboards/activitylog.md) |
 
@@ -36,10 +37,10 @@ Downloaded from Grafana.com during deployment:
            ┌───────────────────┼───────────────────┐
            │                   │                   │
            ▼                   ▼                   ▼
-    ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-    │  Requests   │     │   Uploads   │     │    Logs     │
-    │ (Prometheus)│     │ (Prometheus)│     │   (Loki)    │
-    └─────────────┘     └─────────────┘     └──────┬──────┘
+    ┌─────────────┐     ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+    │  Requests   │     │   Uploads   │     │ Transfers  │     │    Logs     │
+    │ (Prometheus)│     │ (Prometheus)│     │(Loki+Prom) │     │   (Loki)    │
+    └─────────────┘     └─────────────┘     └─────────────┘     └──────┬──────┘
                                                    │
                                ┌───────────────────┼───────────────────┐
                                │                   │                   │
@@ -61,6 +62,7 @@ src/                                    # Dashboard source (TypeScript)
 ├── opencloud-proxy.ts                  # Proxy dashboard
 ├── opencloud-uploads.ts                # Uploads dashboard
 ├── opencloud-requests.ts               # Requests dashboard
+├── opencloud-transfers.ts              # Transfers dashboard
 └── opencloud-user-activity.ts          # User Activity dashboard
 docs/
 └── dashboards/                         # Dashboard documentation
@@ -69,6 +71,7 @@ docs/
     ├── opencloud-proxy.md
     ├── opencloud-uploads.md
     ├── opencloud-requests.md
+    ├── opencloud-transfers.md
     ├── opencloud-user-activity.md
     ├── activitylog.md
     ├── node-exporter.md                # Docs for external dashboard
