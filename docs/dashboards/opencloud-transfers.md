@@ -202,7 +202,7 @@ Grafana displays this as `Bps` (bytes per second), with automatic unit conversio
 | [Uploads](opencloud-uploads.md) | Prometheus | Upload pipeline, antivirus, queues |
 | [Requests](opencloud-requests.md) | Prometheus | Latency percentiles, endpoint performance |
 
-## Related Issues
+## Known Considerations
 
-- [#98](https://github.com/coworking-nuernberg/opencloud-deploy/issues/98) — ScanFS assimilation impact on transfer speed
-- [#99](https://github.com/coworking-nuernberg/opencloud-deploy/issues/99) — Download throughput baseline measurements
+- ScanFS assimilation can impact transfer speed during initial sync
+- Download throughput varies with backend storage and network configuration
