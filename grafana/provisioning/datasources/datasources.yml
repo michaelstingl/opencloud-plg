@@ -1,5 +1,8 @@
 # Grafana Data Sources Provisioning
 # https://grafana.com/docs/grafana/latest/administration/provisioning/
+#
+# VictoriaMetrics / VictoriaLogs users: keep the same UIDs and types,
+# just change the URLs to point to your Victoria endpoints.
 
 apiVersion: 1
 
@@ -7,9 +10,9 @@ datasources:
   # Prometheus - Metrics
   - name: Prometheus
     uid: prometheus
-    type: prometheus
+    type: prometheus        # VictoriaMetrics: same type, just change URL
     access: proxy
-    url: http://prometheus:9090
+    url: http://prometheus:9090   # VictoriaMetrics: http://victoriametrics:8428
     isDefault: true
     editable: false
     jsonData:
@@ -19,9 +22,9 @@ datasources:
   # Loki - Logs
   - name: Loki
     uid: loki
-    type: loki
+    type: loki              # VictoriaLogs: same type (Loki-compat API)
     access: proxy
-    url: http://loki:3100
+    url: http://loki:3100   # VictoriaLogs: http://victorialogs:9428
     editable: false
     jsonData:
       maxLines: 1000

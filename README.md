@@ -1,6 +1,14 @@
 # OpenCloud PLG Dashboards
 
-Grafana dashboards for monitoring OpenCloud with the PLG stack (Prometheus + Loki + Grafana).
+Grafana dashboards for monitoring [OpenCloud](https://github.com/opencloud-eu/opencloud) with the PLG stack (Prometheus + Loki + Grafana).
+
+All metric queries use PromQL, all log queries use LogQL. The dashboards work with any compatible backend:
+
+| Layer | Native | Also works with |
+|---|---|---|
+| Metrics | Prometheus | VictoriaMetrics, Thanos, Mimir, Cortex |
+| Logs | Loki | VictoriaLogs ([Loki-compatible API](https://docs.victoriametrics.com/victorialogs/querying/#loki-querying-api)) |
+| Dashboards | Grafana | — |
 
 ## Dashboards
 
@@ -175,8 +183,8 @@ These dashboards are designed for use with:
 ### Requirements
 
 - Grafana 10.x or 11.x
-- Prometheus datasource (UID: `prometheus`)
-- Loki datasource (UID: `loki`)
+- Prometheus-compatible datasource (UID: `prometheus`) — Prometheus, VictoriaMetrics, Thanos, Mimir
+- Loki-compatible datasource (UID: `loki`) — Loki, VictoriaLogs
 
 ### Installation
 
