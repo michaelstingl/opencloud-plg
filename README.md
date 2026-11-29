@@ -19,6 +19,7 @@ All metric queries use PromQL, all log queries use LogQL. The dashboards work wi
 | **Overview** | `opencloud-overview` | Prometheus | Quick health check (start here) | [📖](docs/dashboards/opencloud-overview.md) |
 | **Logs** | `opencloud-logs` | Loki | Service/Component/Level filter | [📖](docs/dashboards/opencloud-logs.md) |
 | **Proxy** | `opencloud-proxy` | Loki | HTTP access logs, traffic analysis | [📖](docs/dashboards/opencloud-proxy.md) |
+| **Search & Tika** | `opencloud-search` | Prometheus + Loki | Search queues, completed walks, Tika measurement health and explicit gaps | [📖](docs/dashboards/opencloud-search.md) |
 | **Uploads** | `opencloud-uploads` | Prometheus | File uploads, antivirus, processing | [📖](docs/dashboards/opencloud-uploads.md) |
 | **Requests** | `opencloud-requests` | Prometheus | Performance analysis, latency | [📖](docs/dashboards/opencloud-requests.md) |
 | **Transfers** | `opencloud-transfers` | Loki + Prometheus | Download/upload speeds, file sizes, throughput | [📖](docs/dashboards/opencloud-transfers.md) |
