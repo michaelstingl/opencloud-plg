@@ -1,12 +1,17 @@
 /** Search event processing and Tika status. These are not file/OCR progress counters. */
-import { DashboardBuilder, RowBuilder, FieldColorBuilder, FieldColorModeId } from '@grafana/grafana-foundation-sdk/dashboard';
+import { DashboardBuilder, RowBuilder, FieldColorBuilder, FieldColorModeId, MappingType, SpecialValueMatch, ThresholdsConfigBuilder, ThresholdsMode, type SpecialValueMap } from '@grafana/grafana-foundation-sdk/dashboard';
 import { PanelBuilder as StatBuilder } from '@grafana/grafana-foundation-sdk/stat';
 import { PanelBuilder as TimeseriesBuilder } from '@grafana/grafana-foundation-sdk/timeseries';
 import { PanelBuilder as TextBuilder, TextMode } from '@grafana/grafana-foundation-sdk/text';
 import { BigValueColorMode, BigValueGraphMode, BigValueTextMode, ReduceDataOptionsBuilder } from '@grafana/grafana-foundation-sdk/common';
-import { PROMETHEUS_DS, LOKI_DS, promQuery, promInstantQuery, lokiInstantQuery, resetRefId, redYellowGreen } from './shared.js';
+import { PROMETHEUS_DS, LOKI_DS, promQuery, promInstantQuery, lokiInstantQuery, resetRefId, redYellowGreen, singleColor } from './shared.js';
 
 const target = 'job="tika-status"';
+const NEUTRAL_COLOR = '#8e8e8e';
+const unknownValue: SpecialValueMap = {
+  type: MappingType.SpecialValue,
+  options: { match: SpecialValueMatch.NullAndNan, result: { text: 'Unknown', color: NEUTRAL_COLOR } },
+};
 // Empty/missing inputs stay unknown. Explicit failed/stale/future/duplicate inputs yield zero.
 export const measurementHealth = [
   `min(up{${target}})`,
@@ -36,7 +41,7 @@ function stat(id: number, title: string, expr: string, description: string, x: n
   resetRefId();
   return new StatBuilder().id(id).title(title).description(description).datasource(PROMETHEUS_DS)
     .gridPos({h:4,w:width,x,y}).withTarget(promInstantQuery(expr,legend))
-    .noValue('Unknown').reduceOptions(new ReduceDataOptionsBuilder().calcs(['last']))
+    .noValue('Unknown').mappings([unknownValue]).reduceOptions(new ReduceDataOptionsBuilder().calcs(['last']))
     .graphMode(BigValueGraphMode.None).colorMode(BigValueColorMode.Value);
 }
 function series(id: number, title: string, expr: string, description: string, x: number, y: number, legend?: string) {
@@ -69,7 +74,9 @@ row(400,'Completed space walks',32);
 const completed='sum by (status) (increase(opencloud_search_index_duration_seconds_count{job="opencloud"}[$__range]))';
 const duration='sum by (status) (increase(opencloud_search_index_duration_seconds_sum{job="opencloud"}[$__range]))';
 dashboard.withPanel(stat(410,'Completed space walks',`${completed} and on() (min(up{job="opencloud"}) == 1)`,'Completed calls during the selected range, by reported status. Not file count. A success call can still contain per-file extraction/index errors.',0,33,12));
-dashboard.withPanel(stat(420,'Mean completed walk duration',`((${duration}) / (${completed})) and on(status) (${completed} > 0) and on() (min(up{job="opencloud"}) == 1)`,'Mean duration of completed calls in the selected range. No completed observation remains Unknown, not zero seconds.',12,33,12).unit('s'));
+dashboard.withPanel(stat(420,'Mean completed walk duration',`((${duration}) / (${completed})) and on(status) (${completed} > 0) and on() (min(up{job="opencloud"}) == 1)`,'Mean duration of completed calls in the selected range. No completed observation remains Unknown, not zero seconds.',12,33,12).unit('s')
+  .colorScheme(new FieldColorBuilder().mode(FieldColorModeId.Fixed).fixedColor(NEUTRAL_COLOR))
+  .thresholds(singleColor(NEUTRAL_COLOR)));
 row(500,'Aggregated Search errors',37);
 for (const [id,title,message,x,y] of [
   [510,'All Search errors',null,0,38], [520,'Extraction errors','failed to extract resource content',12,38],
@@ -79,7 +86,9 @@ for (const [id,title,message,x,y] of [
   const filter=message ? ` | event_message="${message}"` : '';
   const query=`sum(count_over_time({service_name="opencloud",level=~"error|fatal|panic"} | json search_component="service", event_message="message" | search_component="search"${filter} | __error__="" [$__range]))`;
   dashboard.withPanel(new StatBuilder().id(id).title(title).description('Aggregated records in the selected time range. Missing results do not prove zero errors; check Loki/stream health. No filenames or customer labels are displayed.')
-    .datasource(LOKI_DS).gridPos({h:4,w:12,x,y}).withTarget(lokiInstantQuery(query)).noValue('No matches / unavailable')
+    .datasource(LOKI_DS).gridPos({h:4,w:12,x,y}).withTarget(lokiInstantQuery(query)).noValue('Unknown').mappings([unknownValue])
+    .thresholds(new ThresholdsConfigBuilder().mode(ThresholdsMode.Absolute).steps([{value:null as unknown as number,color:NEUTRAL_COLOR},{value:1,color:'red'}]))
+    .colorScheme(new FieldColorBuilder().mode(FieldColorModeId.Thresholds)).colorMode(BigValueColorMode.Value)
     .reduceOptions(new ReduceDataOptionsBuilder().calcs(['last'])).graphMode(BigValueGraphMode.None));
 }
 row(600,'Measurement gaps',46);

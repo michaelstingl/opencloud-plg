@@ -40,3 +40,24 @@ test('freshness checks cover missing, failed, stale and future measurement witho
   expect(p.type).not.toBe('logs');
  }
 });
+test('all stat missing values use a short native null/NaN mapping with neutral color',()=>{
+ const d=JSON.parse(build.stdout.toString());
+ const unknown={type:'special',options:{match:'null+nan',result:{text:'Unknown',color:'#8e8e8e'}}};
+ for(const panel of d.panels.filter((p:any)=>p.type==='stat')){
+  expect(panel.fieldConfig.defaults.noValue).toBe('Unknown');
+  expect(panel.fieldConfig.defaults.mappings).toContainEqual(unknown);
+ }
+});
+test('positive Search error counts are red while zero and negative baseline are neutral',()=>{
+ const d=JSON.parse(build.stdout.toString());
+ for(const panel of d.panels.filter((p:any)=>p.id>=500&&p.id<600&&p.type==='stat')){
+  expect(panel.fieldConfig.defaults.color?.mode).toBe('thresholds');
+  expect(panel.fieldConfig.defaults.thresholds.steps).toEqual([{color:'#8e8e8e',value:null},{color:'red',value:1}]);
+  expect(panel.options.colorMode).toBe('value');
+ }
+});
+test('mean walk duration uses a fixed neutral color and no numeric alarm threshold',()=>{
+ const d=JSON.parse(build.stdout.toString()),mean=d.panels.find((p:any)=>p.id===420);
+ expect(mean.fieldConfig.defaults.color).toEqual({mode:'fixed',fixedColor:'#8e8e8e'});
+ expect(mean.fieldConfig.defaults.thresholds.steps).toEqual([{color:'#8e8e8e',value:null}]);
+});
