@@ -4,17 +4,21 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/validate-dashboards.yml'
       - 'src/**'
       - 'package.json'
       - 'bun.lock'
       - 'tsconfig.json'
+      - 'tests/**'
   pull_request:
     branches: [main]
     paths:
+      - '.github/workflows/validate-dashboards.yml'
       - 'src/**'
       - 'package.json'
       - 'bun.lock'
       - 'tsconfig.json'
+      - 'tests/**'
 
 jobs:
   validate:
@@ -32,3 +36,10 @@ jobs:
 
       - name: Build dashboards
         run: bun run build
+
+      - name: Check search dashboard semantics
+        run: bun test ./tests/opencloud-search.test.ts
+
+      - name: Exercise actual Search PromQL
+        # Test-engine pin; keep aligned with the deployment under review.
+        run: bun tests/check-search-promql.ts prom/prometheus:v3.11.3
