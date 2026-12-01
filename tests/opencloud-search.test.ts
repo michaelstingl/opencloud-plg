@@ -61,3 +61,53 @@ test('mean walk duration uses a fixed neutral color and no numeric alarm thresho
  expect(mean.fieldConfig.defaults.color).toEqual({mode:'fixed',fixedColor:'#8e8e8e'});
  expect(mean.fieldConfig.defaults.thresholds.steps).toEqual([{color:'#8e8e8e',value:null}]);
 });
+
+test('Tika4 activity panels use registered HTTP tasks and preserve source freshness gates',()=>{
+ const d=JSON.parse(build.stdout.toString());
+ const active=d.panels.filter((p:any)=>p.targets?.some((t:any)=>t.expr?.includes('tika_status_active_tasks')));
+ expect(active.map((p:any)=>p.id).sort()).toEqual([210,260]);
+ for(const panel of active){
+  const query=panel.targets[0].expr;
+  expect(query).toStartWith('tika_status_active_tasks{job="tika-status"} and on(job,instance)');
+  for(const gate of [
+   'up{job="tika-status"} == 1',
+   'tika_status_collect_success{job="tika-status"} == 1',
+   'tika_status_last_success_timestamp_seconds{job="tika-status"} > 0',
+   '>= 0', '<= 90', 'count(up{job="tika-status"}) by (job) == 1'
+  ]) expect(query).toContain(gate);
+  expect(query).not.toMatch(/(?:rate|increase)\(/);
+  expect(panel.title).toContain('HTTP');
+  expect(panel.description).toContain('not');
+ }
+ const current=d.panels.find((p:any)=>p.id===210);
+ expect(current.type).toBe('stat'); expect(current.targets[0].instant).toBe(true);
+ expect(current.fieldConfig.defaults.noValue).toBe('Unknown');
+ const history=d.panels.find((p:any)=>p.id===260);
+ expect(history.type).toBe('timeseries');
+ // The SDK omits these flags for Grafana's default range query.
+ expect(history.targets[0].range).not.toBe(false);
+ expect(history.targets[0].instant).not.toBe(true);
+});
+test('Tika4 panels omit unsupported child signals and child-lifetime claims',()=>{
+ const d=JSON.parse(build.stdout.toString());
+ const panels=d.panels.filter((p:any)=>p.id>=200&&p.id<300);
+ const content=JSON.stringify(panels);
+ expect(content).not.toMatch(/tika_status_(?:state|child_restarts)/);
+ expect(content).not.toMatch(/child|OPERATING/);
+ expect(JSON.stringify(d)).not.toContain('TRANSLATE');
+ expect(d.panels.some((p:any)=>p.id===220)).toBe(false);
+ expect(d.panels.find((p:any)=>p.id===230).title).toBe('Task starts');
+ expect(d.panels.find((p:any)=>p.id===230).description).toContain('not successful files');
+});
+test('Tika4 current and history panels fill their rows without overlap',()=>{
+ const d=JSON.parse(build.stdout.toString());
+ for(const [ids,y] of [[[210,230,240],6],[[250,260],10]] as const){
+  const panels=ids.map(id=>d.panels.find((p:any)=>p.id===id));
+  let edge=0;
+  for(const panel of panels){
+   expect(panel.gridPos.y).toBe(y); expect(panel.gridPos.x).toBe(edge);
+   edge+=panel.gridPos.w;
+  }
+  expect(edge).toBe(24);
+ }
+});

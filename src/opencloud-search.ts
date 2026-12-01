@@ -55,13 +55,12 @@ dashboard.withPanel(stat(120,'Search version','opencloud_search_build_info{job="
 dashboard.withPanel(stat(130,'Tika measurement current',measurementHealth,'1 = one target, successful scrape/source and last success within90s, not in the future. 0 = failed/stale/invalid measurement. Missing inputs remain Unknown.',12,1)
   .thresholds(redYellowGreen(0.5,1)).colorScheme(new FieldColorBuilder().mode(FieldColorModeId.Thresholds)));
 dashboard.withPanel(stat(140,'Last valid Tika status age','time() - (tika_status_last_success_timestamp_seconds{job="tika-status"} > 0)','Seconds since last valid response, measured by collector clock. Before first success timestamp0 is not a real collection time; use measurement-current alongside this panel.',18,1).unit('s'));
-row(200,'Tika source — started tasks, not completed files',5);
-dashboard.withPanel(stat(210,'Tika state',`(tika_status_state{${target}} == 1) and on(job,instance) (${fresh})`,'Manufacturer state only while the source measurement is current. OPERATING does not mean OCR/indexing finished.',0,6,6,'{{state}}').textMode(BigValueTextMode.Name));
-dashboard.withPanel(stat(220,'Child restarts',current('tika_status_child_restarts'),'Raw child restart gauge. Not Docker restarts; may reset after parent/container restart.',6,6));
-dashboard.withPanel(stat(230,'Task starts in child',current('tika_status_tasks_started'),'Raw PARSE/DETECT/TRANSLATE task starts in this child lifetime. May reset; not successful files or active parsers.',12,6));
-dashboard.withPanel(stat(240,'Age of last task start',current('tika_status_seconds_since_last_task_started'),'Seconds since last task began; initially since child start. Idle is legitimate. This is not a task duration.',18,6).unit('s'));
+row(200,'Tika HTTP activity — not completed files',5);
+dashboard.withPanel(stat(210,'Active HTTP tasks',current('tika_status_active_tasks'),'Currently registered HTTP tasks, including time waiting for a parser. Zero means no registered HTTP work, not a completed index or healthy OCR worker.',0,6,8));
+dashboard.withPanel(stat(230,'Task starts',current('tika_status_tasks_started'),'Raw PARSE/DETECT task starts in this HTTP-server lifetime. May reset; not successful files or active parsers.',8,6,8));
+dashboard.withPanel(stat(240,'Age of last task start',current('tika_status_seconds_since_last_task_started'),'Seconds since last task began; initially since HTTP-server start. Idle is legitimate. This is not a task duration.',16,6,8).unit('s'));
 dashboard.withPanel(series(250,'Task starts (resetting gauge)',current('tika_status_tasks_started'),'Raw source gauge; a drop is a reset. No rate or file-success interpretation.',0,10));
-dashboard.withPanel(series(260,'Child restarts (resetting gauge)',current('tika_status_child_restarts'),'Raw source gauge, may reset after parent restart. Missing/failed measurements leave gaps.',12,10));
+dashboard.withPanel(series(260,'Active HTTP tasks',current('tika_status_active_tasks'),'Registered HTTP work over time, including parser waits; not active OCR processes or a file queue. Missing/failed measurements leave gaps.',12,10));
 row(300,'Search event queues — separate from a manual rescan',17);
 for (const [id,name,metric,x,y] of [
   [310,'Events waiting','unprocessed',0,18], [320,'Outstanding acknowledgements','outstanding_acks',12,18], [330,'Redelivered events','redelivered',0,25]
@@ -93,5 +92,5 @@ for (const [id,title,message,x,y] of [
 }
 row(600,'Measurement gaps',46);
 dashboard.withPanel(new TextBuilder().id(610).title('File/index inventory and manual rescan').gridPos({h:5,w:24,x:0,y:47}).mode(TextMode.Markdown)
-  .content('**Total files, index documents and manual rescan run state are not instrumented.** Tika task starts count PARSE/DETECT/TRANSLATE starts, not successful files. Space metrics update only when a walk finishes. CPU/RAM is not collected here. Use the explicit Action/CLI acceptance report for the manual rescan; no file/OCR percentage is inferred. See the Search & Tika operating guide.'));
+  .content('**Total files, index documents and manual rescan run state are not instrumented.** Tika task starts count PARSE/DETECT task starts, not successful files. Space metrics update only when a walk finishes. CPU/RAM is not collected here. Use the explicit Action/CLI acceptance report for the manual rescan; no file/OCR percentage is inferred. See the Search & Tika operating guide.'));
 console.log(JSON.stringify(dashboard.build(),null,2));
