@@ -82,7 +82,11 @@ test('Tika4 activity panels use registered HTTP tasks and preserve source freshn
  const current=d.panels.find((p:any)=>p.id===210);
  expect(current.type).toBe('stat'); expect(current.targets[0].instant).toBe(true);
  expect(current.fieldConfig.defaults.noValue).toBe('Unknown');
- expect(d.panels.find((p:any)=>p.id===260).type).toBe('timeseries');
+ const history=d.panels.find((p:any)=>p.id===260);
+ expect(history.type).toBe('timeseries');
+ // The SDK omits these flags for Grafana's default range query.
+ expect(history.targets[0].range).not.toBe(false);
+ expect(history.targets[0].instant).not.toBe(true);
 });
 test('Tika4 panels omit unsupported child signals and child-lifetime claims',()=>{
  const d=JSON.parse(build.stdout.toString());
